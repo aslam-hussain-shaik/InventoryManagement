@@ -1,4 +1,5 @@
-﻿using Inventory.Api.Application;
+﻿using FluentValidation;
+using Inventory.Api.Application;
 using Inventory.Api.Domain;
 using Inventory.Api.Infrastructure;
 using Inventory.Api.Models;
@@ -24,8 +25,15 @@ namespace Inventory.Api.Controllers
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
-        public async Task<IActionResult> Create(ProductCreateDto dto)
+        public async Task<IActionResult> Create(ProductCreateDto dto, IValidator<ProductCreateDto> validator)
         {
+            var validationResult =  await validator.ValidateAsync(dto);
+
+            if (!validationResult.IsValid)
+            {
+                return BadRequest(validationResult.Errors);
+            }
+
             if (await _context.Products.AnyAsync(p => p.SKU == dto.SKU))
                 return Conflict(new { message = "Duplicate SKU" });
 
